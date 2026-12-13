@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barbearia NK Cortes</title>
+<style>
+:root{--bg:#0f0f10;--card:#1a1a1c;--line:#2c2c30;--tx:#f4f1ea;--mut:#9b978d;--gold:#d4af37;--ok:#4caf7d;--bad:#e5574f;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Georgia,"Times New Roman",serif;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 110px}
+header{text-align:center;padding:18px 0 10px}
+header h1{margin:0;font-size:26px;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+header p{margin:4px 0 0;color:var(--mut);font-size:13px;font-family:system-ui,sans-serif}
+h2{font-size:18px;margin:18px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sel{cursor:pointer;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.sel.on{border-color:var(--gold);background:#231f12}
+.price{color:var(--gold);font-weight:bold}
+.btn{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:12px;padding:14px;font-weight:bold;font-size:16px;cursor:pointer;text-align:center;text-decoration:none;margin-top:10px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.alt{background:transparent;color:var(--tx);border:1px solid var(--line)}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:6px 6px 0 0}
+.btn.red{background:var(--bad);color:#fff}.btn.grn{background:var(--ok);color:#fff}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.day{flex:0 0 64px;text-align:center;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-family:system-ui,sans-serif;font-size:12px}
+.day b{display:block;font-size:20px;font-family:Georgia,serif}
+.day.on{border-color:var(--gold);background:#231f12}
+.day:disabled{opacity:.3;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{padding:12px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:center}
+.slot.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:bold}
+.slot:disabled{opacity:.25;text-decoration:line-through;cursor:not-allowed}
+.slot.blk{background:#3a1c1c;border-color:var(--bad)}
+input,select{width:100%;background:#111113;border:1px solid var(--line);border-radius:10px;padding:12px;margin:4px 0 12px}
+label{font-size:13px;color:var(--mut);font-family:system-ui,sans-serif}
+.steps{display:flex;gap:6px;margin:8px 0}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--gold)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:12px}
+.tabs button.on{border-color:var(--gold);color:var(--gold)}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);font-family:system-ui,sans-serif}
+.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.bad{color:var(--bad);border-color:var(--bad)}
+.mut{color:var(--mut);font-size:13px;font-family:system-ui,sans-serif}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#25d366;color:#fff;border-radius:99px;padding:12px 18px;font-family:system-ui,sans-serif;font-weight:bold;text-decoration:none;box-shadow:0 4px 14px #0008;z-index:5}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;display:block;margin:24px auto 0;font-size:13px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:46px;gap:4px;margin:8px 0 12px}
+.cal.hd{grid-auto-rows:auto;margin-bottom:0;text-align:center}
+.cd{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;font-family:Georgia,serif}
+.cd small{position:absolute;top:2px;right:4px;font-size:10px;font-family:system-ui,sans-serif}
+.cd.has{background:var(--gold);color:#111;font-weight:bold}
+.cd.off{border-color:var(--bad);color:var(--bad)}
+.cd.today{text-decoration:underline}
+.cd.sel{outline:2px solid var(--tx)}
+.chat{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.bub{max-width:82%;padding:8px 10px;border-radius:12px;background:#2a2a2e;align-self:flex-start;font-family:system-ui,sans-serif;font-size:14px}
+.bub.me{align-self:flex-end;background:#3a3118}
+.bub small{display:block;color:var(--mut);font-size:10px}
+.pop{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:496px;margin:0 auto;background:#231f12;border:1px solid var(--gold);border-radius:14px;padding:14px;z-index:20;box-shadow:0 6px 20px #000a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NK Cortes</h1>
+    <p>Barbearia · Rua 6 de Agosto, 360 - Pirassununga - SP</p>
+  </header>
+  <main id="app"></main>
+</div>
+<a class="fab" id="fab" target="_blank" rel="noopener">💬 Falar no WhatsApp</a>
+
+<script>
+/* ============================================================
+   Barbearia NK Cortes — protótipo funcional (LocalStorage)
+   Para produção, troque load()/save() por chamadas ao Firebase/Supabase.
+   ============================================================ */
+const WA = '5519999043175';          // WhatsApp oficial
+const ADMIN_PIN = '1405';            // senha do painel do barbeiro
+const KEY = 'nk_cortes_v1';
+const NOTICE_MIN = 60;               // antecedência mínima (minutos)
+const SLOT_MIN = 45;                 // duração fixa do atendimento
+const WEEK_SLOTS = ['16:30','17:15','18:00','18:45','19:30'];
+const DOW = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+/* ---------- Persistência ---------- */
+const DEFAULTS = {
+  services: [
+    {id:'corte', name:'Corte', price:30},
+    {id:'barba', name:'Barba', price:15},
+    {id:'combo', name:'Combo Pai e Filho', price:50},
+    {id:'sobr',  name:'Sobrancelha (cortesia)', price:0}
+  ],
+  bookings: [],   // {id,date,time,name,phone,names,total,status:'agendado'|'concluido'|'cancelado'}
+  blocks: {},     // 'AAAA-MM-DD': {full:bool, times:[]}
+  satUntil: 19,   // sábado fecha às 18 ou 19
+  users: [],      // clientes cadastrados {name, phone, pass}
+  session: null,  // cliente logado (fica salvo no aparelho)
+  msgs: []        // avisos do barbeiro para clientes {id, phone, text, ts, read}
+};
+function load(){
+  try{ const r = localStorage.getItem(KEY); if(r) return Object.assign({}, DEFAULTS, JSON.parse(r)); }catch(e){}
+  return structuredClone(DEFAULTS);
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){} }
+let D = load();
+
+/* ---------- Utilitários ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+const pad = n => String(n).padStart(2,'0');
+const ds = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const toDate = (s,t='00:00') => new Date(s+'T'+t);
+const br = s => s.split('-').reverse().join('/');
+const waLink = (num, txt) => 'https://wa.me/' + num + (txt ? '?text=' + encodeURIComponent(txt) : '');
+const clientWa = p => { let n = String(p).replace(/\D/g,''); if(!n.startsWith('55')) n = '55'+n; return n; };
+$('#fab').href = waLink(WA, 'Olá! Preciso cancelar ou reagendar meu horário na NK Cortes.');
+
+/* ---------- Regras de horários ---------- */
+function slotsFor(date){
+  const dow = toDate(date).getDay();
+  if(dow === 0) return [];                       // domingo fechado
+  if(dow !== 6) return WEEK_SLOTS;
+  const out = []; let t = 8*60+30;               // sábado a partir de 08:30
+  while(t + SLOT_MIN <= D.satUntil*60){ out.push(pad(Math.floor(t/60))+':'+pad(t%60)); t += SLOT_MIN; }
+  return out;
+}
+const blk = date => D.blocks[date] || {full:false, times:[]};
+const booked = (date,t) => D.bookings.some(b => b.date===date && b.time===t && b.status!=='cancelado');
+function isFree(date,t){
+  const b = blk(date);
+  if(b.full || b.times.includes(t) || booked(date,t)) return false;
+  return toDate(date,t).getTime() >= Date.now() + NOTICE_MIN*60000;   // trava de 1h
+}
+const dayOpen = date => slotsFor(date).some(t => isFree(date,t));
+
+/* ---------- Estado de tela ---------- */
+let view = 'client';
+const C = {step:1, sel:[], date:null, time:null, name:'', phone:'', done:null};
+const A = {tab:'agenda', date:ds(new Date()), month:ds(new Date()).slice(0,7), panel:null, add:null, chat:null};
+const AU = {mode:'login'};
+const selSvcs = () => D.services.filter(s => C.sel.includes(s.id));
+const total = () => selSvcs().reduce((a,s)=>a+Number(s.price),0);
+
+function render(){
+  const cl = view==='client' || view==='area';
+  if(cl && !D.session){ $('#app').innerHTML = vAuth(); return; }   // cliente precisa estar logado
+  $('#app').innerHTML = (cl?nav():'') + (view==='client' ? vClient() : view==='area' ? vArea() : view==='login' ? vLogin() : vAdmin());
+  document.querySelectorAll('.chat').forEach(e=>{ e.scrollTop = e.scrollHeight; });
+}
+
+/* ======================= CLIENTE ======================= */
+function vClient(){
+  if(C.done) return vDone();
+  const bar = `<div class="steps">${[1,2,3].map(i=>`<i class="${i<=C.step?'on':''}"></i>`).join('')}</div>`;
+  let h = bar;
+  if(C.step===1){
+    h += `<h2>1. Escolha os serviços</h2>` + D.services.map(s=>`
+      <button class="sel ${C.sel.includes(s.id)?'on':''}" onclick="toggleSvc('${s.id}')">
+        <span>${esc(s.name)}</span><span class="price">${s.price>0?money(s.price):'Grátis'}</span></button>`).join('');
+    h += `<div class="card row"><span>${C.sel.length} serviço(s)</span><span class="price">Total: ${money(total())}</span></div>
+      <button class="btn" ${C.sel.length?'':'disabled'} onclick="go(2)">Escolher horário</button>`;
+  }
+  if(C.step===2){
+    const days = []; const base = new Date();
+    for(let i=0;i<14;i++){ const d = new Date(base.getFullYear(), base.getMonth(), base.getDate()+i); days.push(d); }
+    h += `<h2>2. Data e horário</h2><div class="days">` + days.map(d=>{
+      const k = ds(d), ok = dayOpen(k);
+      return `<button class="day ${C.date===k?'on':''}" ${ok?'':'disabled'} onclick="pickDate('${k}')">${DOW[d.getDay()]}<b>${d.getDate()}</b>${ok?'':'—'}</button>`;
+    }).join('') + `</div>`;
+    if(C.date){
+      h += `<h2>Horários — ${br(C.date)}</h2><div class="grid">` + slotsFor(C.date).map(t=>
+        `<button class="slot ${C.time===t?'on':''}" ${isFree(C.date,t)?'':'disabled'} onclick="pickTime('${t}')">${t}</button>`).join('') + `</div>`;
+    } else h += `<p class="mut">Selecione um dia. Agendamentos exigem 1 hora de antecedência. Domingo fechado.</p>`;
+    h += `<button class="btn" ${C.time?'':'disabled'} onclick="go(3)">Continuar</button><button class="btn alt" onclick="go(1)">Voltar</button>`;
+  }
+  if(C.step===3){
+    h += `<h2>3. Seus dados</h2>
+      <div class="card"><b>${selSvcs().map(s=>esc(s.name)).join(' + ')}</b><br>
+      <span class="mut">${br(C.date)} às ${C.time} · 45 min</span><br><span class="price">${money(total())}</span></div>
+      <p class="mut">Agendando como <b>${esc(D.session.name)}</b> · ${esc(D.session.phone)}</p>
+      <button class="btn" onclick="confirmBooking()">Confirmar agendamento</button><button class="btn alt" onclick="go(2)">Voltar</button>`;
+  }
+  return h + `<button class="link" onclick="view='login';render()">Área do barbeiro</button>`;
+}
+function vDone(){
+  const b = C.done;
+  const msg = `Olá, NK Cortes! Agendei pelo app:\n\n👤 ${b.name}\n✂️ ${b.names}\n📅 ${br(b.date)} às ${b.time}\n💰 Total: ${money(b.total)}\n\nPode confirmar?`;
+  return `<h2>✅ Horário reservado!</h2>
+    <div class="card"><b>${esc(b.name)}</b><br>${esc(b.names)}<br>
+    <span class="mut">${br(b.date)} às ${b.time}</span><br><span class="price">${money(b.total)}</span></div>
+    <p class="mut">Envie os detalhes no WhatsApp para a barbearia confirmar seu horário.</p>
+    <a class="btn" style="background:#25d366;color:#fff" target="_blank" rel="noopener" href="${waLink(WA,msg)}">Enviar para o WhatsApp</a>
+    <button class="btn alt" onclick="resetC();view='area';render()">Ver meus horários</button>
+    <button class="btn alt" onclick="resetC();render()">Agendar novo corte</button>`;
+}
+function toggleSvc(id){ C.sel = C.sel.includes(id) ? C.sel.filter(x=>x!==id) : [...C.sel,id]; render(); }
+function pickDate(k){ C.date=k; C.time=null; render(); }
+function pickTime(t){ C.time=t; render(); }
+function go(n){ C.step=n; render(); window.scrollTo(0,0); }
+function confirmBooking(){
+  const u = D.session;
+  if(!isFree(C.date,C.time)){ alert('Esse horário acabou de ficar indisponível. Escolha outro.'); C.time=null; go(2); return; }
+  const b = {id:Date.now().toString(36), date:C.date, time:C.time, name:u.name, phone:u.phone,
+    names:selSvcs().map(s=>s.name).join(' + '), total:total(), status:'agendado'};
+  D.bookings.push(b); save(); C.done=b; seen.add('c'+b.id);
+  pushPop('n'+b.id, `<b>✅ Corte agendado!</b><br>${br(b.date)} às ${b.time} na NK Cortes.`); render();
+}
+
+/* ======================= ADMIN ======================= */
+function vLogin(){
+  return `<h2>Área do barbeiro</h2><div class="card"><label>PIN de acesso</label>
+    <input id="pin" type="password" inputmode="numeric" placeholder="••••">
+    <p class="mut" id="err" style="color:var(--bad)"></p>
+    <button class="btn" onclick="login()">Entrar</button></div>
+    <button class="btn alt" onclick="view='client';render()">Voltar ao agendamento</button>`;
+}
+function login(){ if($('#pin').value===ADMIN_PIN){ view='admin'; render(); checkReminders(); } else $('#err').textContent='PIN incorreto.'; }
+
+function vAdmin(){
+  const tabs = [['agenda','Agenda'],['bloqueios','Bloqueios'],['servicos','Serviços'],['fin','Financeiro'],['chat','Chat'+(D.msgs.some(m=>m.from==='client'&&!m.read)?' 🔴':'')]];
+  return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${A.tab===k?'on':''}" onclick="A.tab='${k}';render()">${l}</button>`).join('')}</div>`
+    + (A.tab==='agenda'?aAgenda():A.tab==='bloqueios'?aBlocks():A.tab==='fin'?aFin():A.tab==='chat'?aChat():aServices())
+    + `<button class="link" onclick="view='client';render()">Sair</button>`;
+}
+function aAgenda(){
+  const list = D.bookings.filter(b=>b.date===A.date).sort((a,b)=>a.time.localeCompare(b.time));
+  const sum = list.filter(b=>b.status!=='cancelado').reduce((a,b)=>a+b.total,0);
+  return calHtml() + `<h2>Cortes de ${br(A.date)}</h2>${addHtml()}
+    <div class="card row"><span>${list.filter(b=>b.status!=='cancelado').length} cliente(s)</span><span class="price">A receber: ${money(sum)}</span></div>`
+    + (list.length ? list.map(b=>`<div class="card">
+      <div class="row"><b>${b.time} · ${esc(b.name)}</b><span class="tag ${b.status==='concluido'?'ok':b.status==='cancelado'?'bad':''}">${b.status}</span></div>
+      <div class="mut">${esc(b.names)} · <span class="price">${money(b.total)}</span></div>
+      ${b.phone?`<a class="btn sm grn" target="_blank" rel="noopener" href="${waLink(clientWa(b.phone),'Olá '+b.name+', aqui é da NK Cortes. Confirmando seu horário hoje às '+b.time+'. Você vem?')}">WhatsApp</a>`:''}
+      ${b.status==='agendado'?`<button class="btn sm" onclick="setStatus('${b.id}','concluido')">Concluído</button><button class="btn sm alt" onclick="openPanel('${b.id}','resched')">Reagendar</button><button class="btn sm red" onclick="openPanel('${b.id}','cancel')">Cancelar</button>`:''}
+      ${b.phone?`<button class="btn sm alt" onclick="openPanel('${b.id}','msg')">💬 Avisar no site</button>`:''}
+      ${A.panel&&A.panel.id===b.id?panelHtml(b):''}
+    </div>`).join('') : `<p class="mut">Nenhum agendamento nesta data.</p>`);
+}
+function setStatus(id,s){ if(s==='cancelado' && !confirm('Cancelar este agendamento?')) return;
+  D.bookings.find(b=>b.id===id).status=s; save(); render(); }
+
+function aBlocks(){
+  const b = blk(A.date), slots = slotsFor(A.date);
+  return `<label>Data</label><input type="date" value="${A.date}" onchange="A.date=this.value;render()">
+    <button class="btn ${b.full?'red':'alt'}" onclick="toggleFull()">${b.full?'Dia bloqueado — toque para liberar':'Bloquear dia inteiro'}</button>
+    <h2>Horários de ${br(A.date)}</h2>`
+    + (slots.length ? `<div class="grid">${slots.map(t=>`<button class="slot ${b.times.includes(t)?'blk':''}" onclick="toggleTime('${t}')">${t}</button>`).join('')}</div>
+      <p class="mut">Vermelho = bloqueado. Toque para bloquear/liberar.</p>` : `<p class="mut">Domingo: fechado.</p>`)
+    + `<h2>Expediente de sábado</h2><select onchange="D.satUntil=+this.value;save();render()">
+      <option value="18" ${D.satUntil===18?'selected':''}>Fechar às 18:00</option>
+      <option value="19" ${D.satUntil===19?'selected':''}>Fechar às 19:00</option></select>`;
+}
+function toggleFull(){ const b = blk(A.date); D.blocks[A.date] = {full:!b.full, times:b.times}; save(); render(); }
+function toggleTime(t){ const b = blk(A.date);
+  D.blocks[A.date] = {full:b.full, times: b.times.includes(t) ? b.times.filter(x=>x!==t) : [...b.times,t]}; save(); render(); }
+
+function aServices(){
+  return D.services.map((s,i)=>`<div class="card">
+    <label>Nome</label><input value="${esc(s.name)}" onchange="D.services[${i}].name=this.value;save()">
+    <label>Preço (R$)</label><input type="number" min="0" step="0.5" value="${s.price}" onchange="D.services[${i}].price=Math.max(0,+this.value||0);save()">
+    <button class="btn sm red" onclick="delSvc(${i})">Remover</button></div>`).join('')
+    + `<button class="btn" onclick="addSvc()">+ Novo serviço</button>`;
+}
+function addSvc(){ D.services.push({id:'s'+Date.now().toString(36), name:'Novo serviço', price:0}); save(); render(); }
+function delSvc(i){ if(confirm('Remover este serviço?')){ D.services.splice(i,1); save(); render(); } }
+
+/* ---------- Login / cadastro do cliente ---------- */
+function vAuth(){
+  const reg = AU.mode==='reg';
+  return `<div class="tabs"><button class="${reg?'':'on'}" onclick="AU.mode='login';render()">Entrar</button><button class="${reg?'on':''}" onclick="AU.mode='reg';render()">Cadastrar</button></div>
+    <div class="card">${reg?'<label>Nome</label><input id="an" autocomplete="name">':''}
+    <label>Telefone (WhatsApp)</label><input id="ap" inputmode="tel" autocomplete="tel" placeholder="(19) 99999-9999">
+    <label>Senha</label><input id="aw" type="password" autocomplete="${reg?'new-password':'current-password'}">
+    <p class="mut" id="err" style="color:var(--bad)"></p>
+    <button class="btn" onclick="auth()">${reg?'Criar conta':'Entrar'}</button></div>
+    <button class="link" onclick="view='login';render()">Área do barbeiro</button>`;
+}
+function auth(){
+  const ph = $('#ap').value.replace(/\D/g,''), pw = $('#aw').value, err = m => { $('#err').textContent = m; };
+  if(ph.length<10) return err('Informe um telefone válido com DDD.');
+  if(pw.length<4) return err('A senha precisa ter pelo menos 4 caracteres.');
+  let u = D.users.find(x=>x.phone===ph);
+  if(AU.mode==='reg'){
+    const nm = $('#an').value.trim();
+    if(nm.length<2) return err('Informe seu nome.');
+    if(u) return err('Esse telefone já tem cadastro. Use a aba Entrar.');
+    u = {name:nm, phone:ph, pass:pw}; D.users.push(u);
+  } else if(!u || u.pass!==pw) return err('Telefone ou senha incorretos.');
+  D.session = {name:u.name, phone:u.phone}; save();
+  view = 'area'; render(); checkReminders();
+}
+function resetC(){ Object.assign(C,{step:1,sel:[],date:null,time:null,done:null}); }
+function nav(){
+  return `<div class="tabs"><button class="${view==='area'?'on':''}" onclick="view='area';render()">Meus horários</button><button class="${view==='client'?'on':''}" onclick="resetC();view='client';render()">Agendar</button><button onclick="D.session=null;save();resetC();render()">Sair</button></div>`;
+}
+
+/* ---------- Área do cliente ---------- */
+function vArea(){
+  const mine = D.bookings.filter(b=>b.phone===D.session.phone).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const up = mine.filter(b=>b.status==='agendado' && toDate(b.date,b.time).getTime()+SLOT_MIN*60000 >= Date.now());
+  const past = mine.filter(b=>!up.includes(b)).reverse();
+  const card = b => `<div class="card"><div class="row"><b>${br(b.date)} às ${b.time}</b><span class="tag ${b.status==='concluido'?'ok':b.status==='cancelado'?'bad':''}">${b.status}</span></div>
+    <div class="mut">${esc(b.names)} · <span class="price">${money(b.total)}</span></div>
+    ${up.includes(b)?`<a class="btn sm alt" target="_blank" rel="noopener" href="${waLink(WA,'Olá! Preciso cancelar/reagendar meu corte de '+br(b.date)+' às '+b.time+' ('+b.name+').')}">Cancelar ou reagendar</a>`:''}</div>`;
+  return `<h2>Olá, ${esc(D.session.name.split(' ')[0])}!</h2>
+    <button class="btn" onclick="resetC();view='client';render()">✂️ Agendar novo corte</button>
+    <h2>Meus agendamentos</h2>` + (up.length ? up.map(card).join('') : '<p class="mut">Você não tem corte agendado.</p>')
+    + (past.length ? '<h2>Histórico</h2>' + past.map(card).join('') : '')
+    + msgsHtml()
+    + `<button class="link" onclick="view='login';render()">Área do barbeiro</button>`;
+}
+
+/* ---------- Calendário do barbeiro ---------- */
+function calHtml(){
+  const [y,m] = A.month.split('-').map(Number), first = new Date(y,m-1,1), n = new Date(y,m,0).getDate();
+  const cnt = {}, hoje = ds(new Date()); D.bookings.forEach(b=>{ if(b.status==='agendado' && b.date>=hoje) cnt[b.date]=(cnt[b.date]||0)+1; });   // só cortes pendentes de hoje em diante
+  let c = '';
+  for(let i=0;i<first.getDay();i++) c += '<div></div>';
+  for(let d=1; d<=n; d++){ const k = y+'-'+pad(m)+'-'+pad(d);
+    c += `<button class="cd ${cnt[k]?'has':''} ${blk(k).full?'off':''} ${A.date===k?'sel':''} ${k===ds(new Date())?'today':''}" onclick="A.date='${k}';render()">${d}${cnt[k]?`<small>${cnt[k]}</small>`:''}</button>`; }
+  const nm = first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  return `${monBar()}
+    <div class="cal hd">${DOW.map(d=>`<div class="mut">${d}</div>`).join('')}</div><div class="cal">${c}</div><p class="mut">Dourado = dia com corte(s) pendente(s) (número = quantidade) · Vermelho = dia bloqueado</p>`;
+}
+function mon(i){ const [y,m] = A.month.split('-').map(Number), d = new Date(y,m-1+i,1); A.month = d.getFullYear()+'-'+pad(d.getMonth()+1); render(); }
+
+/* ---------- Avisos pop-up (aparecem com o app aberto) ---------- */
+const POP = [], seen = new Set();
+function pushPop(key, html){ if(seen.has(key)) return; seen.add(key); POP.push(html); drawPop(); }
+function drawPop(){
+  let el = $('#pop');
+  if(!POP.length){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'pop'; el.className = 'pop'; document.body.appendChild(el); }
+  el.innerHTML = POP[0] + `<br><button class="btn sm alt" onclick="POP.shift();drawPop()">Ok${POP.length>1?' ('+(POP.length-1)+' mais)':''}</button>`;
+}
+function checkReminders(){
+  const now = Date.now(), today = ds(new Date()), tom = ds(new Date(now+864e5));
+  D.bookings.filter(b=>b.status==='agendado').forEach(b=>{
+    const t = toDate(b.date,b.time).getTime(); if(t<now) return;
+    const when = b.date===today ? 'hoje' : b.date===tom ? 'amanhã' : null; if(!when) return;
+    if(view==='admin'){   // aviso para o barbeiro
+      pushPop('a'+b.id, `<b>🔔 Lembrete</b><br>${esc(b.name)} tem corte agendado ${when} às ${b.time}. Lembre de enviar uma mensagem para ele.<br><a class="btn sm grn" target="_blank" rel="noopener" href="${waLink(clientWa(b.phone),'Olá '+b.name+', aqui é da NK Cortes. Confirmando seu corte '+when+' às '+b.time+'. Você vem?')}">Chamar no WhatsApp</a>`);
+    } else if(D.session && b.phone===D.session.phone && view!=='login'){   // aviso para o cliente
+      pushPop('c'+b.id, `<b>✂️ Lembrete</b><br>Você tem corte ${when} às ${b.time} na NK Cortes.`);
+      if(t-now<=3600000) pushPop('h'+b.id, `<b>⏰ Seu corte é daqui a pouco!</b><br>Hoje às ${b.time}.`);
+    }
+  });
+  if(view==='admin') D.msgs.filter(m=>m.from==='client' && !m.read).forEach(m=>pushPop('cm'+m.id, `<b>💬 Mensagem de ${esc(m.name||'cliente')}</b><br>${esc(m.text)}`));
+  if(D.session && view!=='admin' && view!=='login'){   // avisos enviados pelo barbeiro
+    D.msgs.filter(m=>m.phone===D.session.phone && m.from!=='client' && !m.read).forEach(m=>{ pushPop('m'+m.id, `<b>💈 Aviso da barbearia</b><br>${esc(m.text)}`); m.read = true; });
+    save();
+  }
+}
+setInterval(checkReminders, 30000);
+
+/* ---------- Barra de mês (calendário e financeiro) ---------- */
+function monBar(){
+  const [y,m] = A.month.split('-').map(Number), nm = new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  return `<div class="row"><button class="btn sm alt" onclick="mon(-1)">‹</button><b>${nm[0].toUpperCase()+nm.slice(1)}</b><button class="btn sm alt" onclick="mon(1)">›</button></div>`;
+}
+
+/* ---------- Avisos do barbeiro na área do cliente ---------- */
+function msgsHtml(){
+  const ms = D.msgs.filter(m=>m.phone===D.session.phone).sort((a,b)=>a.ts-b.ts).slice(-30);
+  return `<h2>💬 Chat com a barbearia</h2><div class="card chat">${ms.map(m=>bub(m, m.from==='client')).join('') || '<span class="mut">Nenhuma mensagem ainda. Escreva abaixo!</span>'}</div>
+    <div class="row" style="align-items:stretch"><input id="cm" placeholder="Digite sua mensagem" style="margin:0" onkeydown="if(event.key==='Enter')sendClient()"><button class="btn sm" style="margin:0" onclick="sendClient()">Enviar</button></div>`;
+}
+
+/* ---------- Ações do barbeiro: reagendar, cancelar e avisar o cliente ---------- */
+function openPanel(id, mode){
+  const b = D.bookings.find(x=>x.id===id);
+  const text = {msg:`Olá, ${b.name}! Aqui é da NK Cortes. `,
+    cancel:`Olá, ${b.name}! Por um imprevisto precisei cancelar seu corte de ${br(b.date)} às ${b.time}. Peço desculpas! Você pode agendar um novo horário pelo app.`,
+    resched:''}[mode];
+  A.panel = {id, mode, text, rd:b.date}; render();
+}
+function panelHtml(b){
+  const p = A.panel;
+  if(p.mode==='resched'){
+    const bk = blk(p.rd), slots = slotsFor(p.rd).filter(t=>!booked(p.rd,t) && toDate(p.rd,t).getTime()>Date.now());
+    return `<div class="card" style="margin-top:8px"><label>Nova data</label><input type="date" value="${p.rd}" onchange="A.panel.rd=this.value;render()">
+      <div class="grid">${slots.map(t=>`<button class="slot ${bk.full||bk.times.includes(t)?'blk':''}" onclick="reschedule('${b.id}','${t}')">${t}</button>`).join('') || '<span class="mut">Sem horários nesta data.</span>'}</div>
+      <p class="mut">Vermelho = horário que você bloqueou (ainda pode escolher). O cliente é avisado no site.</p>
+      <button class="btn sm alt" onclick="A.panel=null;render()">Fechar</button></div>`;
+  }
+  const cancel = p.mode==='cancel';
+  return `<div class="card" style="margin-top:8px"><label>${cancel?'Mensagem de cancelamento':'Mensagem para o cliente (aparece no site dele)'}</label>
+    <textarea oninput="A.panel.text=this.value" rows="4" style="width:100%;font:inherit;color:inherit;background:#111113;border:1px solid var(--line);border-radius:10px;padding:12px;margin:4px 0 8px">${esc(p.text)}</textarea>
+    <button class="btn sm ${cancel?'red':''}" onclick="sendMsg('${b.id}')">${cancel?'Cancelar e avisar no site':'Enviar no site'}</button>
+    <button class="btn sm grn" onclick="openWa('${b.id}')">${cancel?'Cancelar e enviar no WhatsApp':'Enviar no WhatsApp'}</button>
+    <button class="btn sm alt" onclick="A.panel=null;render()">Fechar</button></div>`;
+}
+function pushMsg(phone, text){ D.msgs.push({id:Date.now().toString(36), phone, text, from:'barber', ts:Date.now(), read:false}); }
+function sendMsg(id){
+  const b = D.bookings.find(x=>x.id===id), p = A.panel;
+  if(!p.text.trim()) return;
+  if(p.mode==='cancel') b.status = 'cancelado';
+  pushMsg(b.phone, p.text.trim()); save(); A.panel = null; render();
+}
+function openWa(id){
+  const b = D.bookings.find(x=>x.id===id), p = A.panel;
+  window.open(waLink(clientWa(b.phone), p.text), '_blank');
+  if(p.mode==='cancel'){ b.status = 'cancelado'; save(); A.panel = null; render(); }
+}
+function reschedule(id, t){
+  const b = D.bookings.find(x=>x.id===id), p = A.panel, old = br(b.date)+' às '+b.time;
+  b.date = p.rd; b.time = t;
+  pushMsg(b.phone, `Seu corte de ${old} foi reagendado pelo barbeiro para ${br(b.date)} às ${b.time}. Qualquer problema, fale pelo WhatsApp.`);
+  A.date = b.date; A.month = b.date.slice(0,7); A.panel = null; save(); render();
+}
+
+/* ---------- Controle financeiro ---------- */
+function aFin(){
+  const mm = D.bookings.filter(b=>b.date.startsWith(A.month));
+  const sum = st => mm.filter(b=>b.status===st).reduce((a,b)=>a+b.total,0), cnt = st => mm.filter(b=>b.status===st).length;
+  const days = {}; mm.filter(b=>b.status==='concluido').forEach(b=>{ days[b.date] = (days[b.date]||0) + b.total; });
+  return monBar() + `<div class="card row" style="margin-top:10px"><span>Recebido (concluídos)</span><span class="price">${money(sum('concluido'))}</span></div>
+    <div class="card row"><span>A receber (agendados)</span><span class="price">${money(sum('agendado'))}</span></div>
+    <div class="card row"><span>Previsão do mês</span><span class="price">${money(sum('concluido')+sum('agendado'))}</span></div>
+    <p class="mut">${cnt('concluido')} concluído(s) · ${cnt('agendado')} agendado(s) · ${cnt('cancelado')} cancelado(s)</p>
+    <h2>Recebido por dia</h2>` + (Object.keys(days).sort().map(k=>`<div class="card row"><span>${br(k)}</span><span class="price">${money(days[k])}</span></div>`).join('') || '<p class="mut">Nenhum corte concluído neste mês.</p>');
+}
+
+/* ---------- Chat (cliente <-> barbeiro) ---------- */
+function bub(m, mine){ return `<div class="bub ${mine?'me':''}">${esc(m.text)}<small>${new Date(m.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small></div>`; }
+function sendClient(){
+  const t = $('#cm').value.trim(); if(!t) return;
+  D.msgs.push({id:Date.now().toString(36), phone:D.session.phone, name:D.session.name, from:'client', text:t, ts:Date.now(), read:false});
+  save(); render();
+}
+function aChat(){
+  if(A.chat) return chatThread();
+  const who = p => (D.users.find(u=>u.phone===p)||{}).name || (D.msgs.find(m=>m.phone===p&&m.name)||{}).name || p;
+  const rows = [...new Set(D.msgs.map(m=>m.phone))].map(p=>{ const ms = D.msgs.filter(m=>m.phone===p);
+    return {p, last:ms[ms.length-1], un:ms.filter(m=>m.from==='client'&&!m.read).length}; }).sort((a,b)=>b.last.ts-a.last.ts);
+  return '<h2>Conversas</h2>' + (rows.map(r=>`<button class="sel" onclick="openChat('${r.p}')"><span><b>${esc(who(r.p))}</b><br><span class="mut">${esc(r.last.text.slice(0,40))}</span></span>${r.un?`<span class="tag bad">${r.un} nova(s)</span>`:''}</button>`).join('') || '<p class="mut">Nenhuma conversa ainda. Os clientes escrevem pela área deles.</p>');
+}
+function openChat(p){ A.chat = p; D.msgs.forEach(m=>{ if(m.phone===p && m.from==='client') m.read = true; }); save(); render(); }
+function chatThread(){
+  const p = A.chat, ms = D.msgs.filter(m=>m.phone===p).sort((a,b)=>a.ts-b.ts).slice(-40), u = D.users.find(x=>x.phone===p);
+  return `<button class="btn sm alt" onclick="A.chat=null;render()">‹ Conversas</button><h2>${esc(u?u.name:p)}</h2>
+    <div class="card chat">${ms.map(m=>bub(m, m.from!=='client')).join('')}</div>
+    <div class="row" style="align-items:stretch"><input id="bm" placeholder="Responder..." style="margin:0" onkeydown="if(event.key==='Enter')sendBarber()"><button class="btn sm" style="margin:0" onclick="sendBarber()">Enviar</button></div>
+    <a class="btn sm grn" target="_blank" rel="noopener" href="${waLink(clientWa(p))}">Abrir WhatsApp</a>`;
+}
+function sendBarber(){ const t = $('#bm').value.trim(); if(!t) return; pushMsg(A.chat, t); save(); render(); }
+
+/* ---------- Barbeiro marca cliente (WhatsApp / pessoalmente) ---------- */
+function addHtml(){
+  const f = A.add;
+  if(!f) return `<button class="btn" onclick="A.add={name:'',phone:'',sel:[],time:null};render()">+ Marcar cliente neste dia</button>`;
+  const slots = slotsFor(A.date), bk = blk(A.date);
+  return `<div class="card"><label>Nome do cliente</label><input value="${esc(f.name)}" oninput="A.add.name=this.value">
+    <label>Telefone (opcional)</label><input inputmode="tel" value="${esc(f.phone)}" oninput="A.add.phone=this.value" placeholder="(19) 99999-9999">
+    <label>Serviços</label>${D.services.map(s=>`<button class="sel ${f.sel.includes(s.id)?'on':''}" onclick="toggleAddSvc('${s.id}')"><span>${esc(s.name)}</span><span class="price">${s.price>0?money(s.price):'Grátis'}</span></button>`).join('')}
+    <label>Horário — ${br(A.date)}</label><div class="grid">${slots.map(t=>`<button class="slot ${f.time===t?'on':(bk.full||bk.times.includes(t))?'blk':''}" ${booked(A.date,t)||toDate(A.date,t).getTime()<Date.now()?'disabled':''} onclick="A.add.time='${t}';render()">${t}</button>`).join('') || '<span class="mut">Dia fechado.</span>'}</div>
+    <p class="mut" id="err" style="color:var(--bad)"></p>
+    <button class="btn" onclick="saveAdd()">Salvar agendamento</button><button class="btn alt" onclick="A.add=null;render()">Cancelar</button></div>`;
+}
+function toggleAddSvc(id){ const s = A.add.sel; A.add.sel = s.includes(id) ? s.filter(x=>x!==id) : [...s,id]; render(); }
+function saveAdd(){
+  const f = A.add, sv = D.services.filter(s=>f.sel.includes(s.id)), err = m => { $('#err').textContent = m; };
+  if(f.name.trim().length<2) return err('Informe o nome do cliente.');
+  if(!sv.length) return err('Escolha ao menos um serviço.');
+  if(!f.time) return err('Escolha um horário.');
+  if(booked(A.date,f.time)) return err('Esse horário já está ocupado.');
+  let ph = f.phone.replace(/\D/g,''); if(ph.startsWith('55') && ph.length>11) ph = ph.slice(2);
+  D.bookings.push({id:Date.now().toString(36), date:A.date, time:f.time, name:f.name.trim(), phone:ph,
+    names:sv.map(s=>s.name).join(' + '), total:sv.reduce((a,s)=>a+Number(s.price),0), status:'agendado', manual:true});
+  A.add = null; save(); render();
+}
+
+render(); checkReminders();
+</script>
+</body>
+</html>
