@@ -92,7 +92,11 @@ label{font-size:13px;color:var(--mut);font-family:system-ui,sans-serif}
 const WA = '5519999043175';          // WhatsApp oficial
 const NOTICE_MIN = 60;               // antecedência mínima (minutos)
 const SLOT_MIN = 45;                 // duração fixa do atendimento
-const WEEK_SLOTS = ['16:30','17:15','18:00','18:45','19:30'];
+/* Horários de segunda a sexta (em minutos desde 00:00) */
+const FERIAS_ATE   = '2027-01-03';                 // férias: de hoje até esta data (inclusive)
+const FERIAS_ABRE  = 8*60+30, FERIAS_FECHA = 20*60;       // férias: 08:30 até o último corte terminar às 20:00
+const FERIAS_PAUSA = null;                          // pausa de almoço nas férias, ex.: [12*60, 13*60+30] (pula 12:00–13:30)
+const NORMAL_ABRE  = 17*60+30, NORMAL_FECHA = 20*60+30;   // a partir de 04/01/2027: 17:30 (17:30, 18:15, 19:00, 19:45)
 const DOW = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
 /* ---------- Persistência ---------- */
@@ -115,10 +119,16 @@ $('#fab').href = waLink(WA, 'Olá! Preciso cancelar ou reagendar meu horário na
 /* ---------- Regras de horários ---------- */
 function slotsFor(date){
   const dow = toDate(date).getDay();
-  if(dow === 0) return [];                       // domingo fechado
-  if(dow !== 6) return WEEK_SLOTS;
-  const out = []; let t = 8*60+30;               // sábado a partir de 08:30
-  while(t + SLOT_MIN <= D.satUntil*60){ out.push(pad(Math.floor(t/60))+':'+pad(t%60)); t += SLOT_MIN; }
+  if(dow === 0) return [];                                   // domingo fechado
+  let abre, fecha, pausa = null;
+  if(dow === 6){ abre = 8*60+30; fecha = D.satUntil*60; }    // sábado: 08:30 até satUntil
+  else if(date <= FERIAS_ATE){ abre = FERIAS_ABRE; fecha = FERIAS_FECHA; pausa = FERIAS_PAUSA; }   // seg-sex em férias
+  else { abre = NORMAL_ABRE; fecha = NORMAL_FECHA; }         // seg-sex depois das férias
+  const out = [];
+  for(let t = abre; t + SLOT_MIN <= fecha; t += SLOT_MIN){   // blocos fixos de 45 min
+    if(pausa && t < pausa[1] && t + SLOT_MIN > pausa[0]) continue;
+    out.push(pad(Math.floor(t/60))+':'+pad(t%60));
+  }
   return out;
 }
 const blk = date => D.blocks[date] || {full:false, times:[]};
