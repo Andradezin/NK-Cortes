@@ -82,40 +82,23 @@ label{font-size:13px;color:var(--mut);font-family:system-ui,sans-serif}
 </div>
 <a class="fab" id="fab" target="_blank" rel="noopener">💬 Falar no WhatsApp</a>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
 /* ============================================================
    Barbearia NK Cortes — protótipo funcional (LocalStorage)
-   Para produção, troque load()/save() por chamadas ao Firebase/Supabase.
+   Dados na nuvem (Supabase) — veja config.js e supabase/schema.sql.
    ============================================================ */
 const WA = '5519999043175';          // WhatsApp oficial
-const ADMIN_PIN = '1405';            // senha do painel do barbeiro
-const KEY = 'nk_cortes_v1';
 const NOTICE_MIN = 60;               // antecedência mínima (minutos)
 const SLOT_MIN = 45;                 // duração fixa do atendimento
 const WEEK_SLOTS = ['16:30','17:15','18:00','18:45','19:30'];
 const DOW = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
 /* ---------- Persistência ---------- */
-const DEFAULTS = {
-  services: [
-    {id:'corte', name:'Corte', price:30},
-    {id:'barba', name:'Barba', price:15},
-    {id:'combo', name:'Combo Pai e Filho', price:50},
-    {id:'sobr',  name:'Sobrancelha (cortesia)', price:0}
-  ],
-  bookings: [],   // {id,date,time,name,phone,names,total,status:'agendado'|'concluido'|'cancelado'}
-  blocks: {},     // 'AAAA-MM-DD': {full:bool, times:[]}
-  satUntil: 19,   // sábado fecha às 18 ou 19
-  users: [],      // clientes cadastrados {name, phone, pass}
-  session: null,  // cliente logado (fica salvo no aparelho)
-  msgs: []        // avisos do barbeiro para clientes {id, phone, text, ts, read}
-};
-function load(){
-  try{ const r = localStorage.getItem(KEY); if(r) return Object.assign({}, DEFAULTS, JSON.parse(r)); }catch(e){}
-  return structuredClone(DEFAULTS);
-}
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){} }
-let D = load();
+const D = {services:[], bookings:[], blocks:{}, satUntil:19, users:[], session:null, msgs:[], taken:new Set()};
+const sb = supabase.createClient(window.NK_CONFIG.url, window.NK_CONFIG.key);   // Supabase (config.js)
+let isAdmin = false, ready = false, loadErr = '', MARK = false;
 
 /* ---------- Utilitários ---------- */
 const $ = s => document.querySelector(s);
@@ -139,7 +122,7 @@ function slotsFor(date){
   return out;
 }
 const blk = date => D.blocks[date] || {full:false, times:[]};
-const booked = (date,t) => D.bookings.some(b => b.date===date && b.time===t && b.status!=='cancelado');
+const booked = (date,t) => D.taken.has(date+'|'+t) || D.bookings.some(b => b.date===date && b.time===t && b.status!=='cancelado');
 function isFree(date,t){
   const b = blk(date);
   if(b.full || b.times.includes(t) || booked(date,t)) return false;
@@ -154,13 +137,6 @@ const A = {tab:'agenda', date:ds(new Date()), month:ds(new Date()).slice(0,7), p
 const AU = {mode:'login'};
 const selSvcs = () => D.services.filter(s => C.sel.includes(s.id));
 const total = () => selSvcs().reduce((a,s)=>a+Number(s.price),0);
-
-function render(){
-  const cl = view==='client' || view==='area';
-  if(cl && !D.session){ $('#app').innerHTML = vAuth(); return; }   // cliente precisa estar logado
-  $('#app').innerHTML = (cl?nav():'') + (view==='client' ? vClient() : view==='area' ? vArea() : view==='login' ? vLogin() : vAdmin());
-  document.querySelectorAll('.chat').forEach(e=>{ e.scrollTop = e.scrollHeight; });
-}
 
 /* ======================= CLIENTE ======================= */
 function vClient(){
@@ -211,30 +187,12 @@ function toggleSvc(id){ C.sel = C.sel.includes(id) ? C.sel.filter(x=>x!==id) : [
 function pickDate(k){ C.date=k; C.time=null; render(); }
 function pickTime(t){ C.time=t; render(); }
 function go(n){ C.step=n; render(); window.scrollTo(0,0); }
-function confirmBooking(){
-  const u = D.session;
-  if(!isFree(C.date,C.time)){ alert('Esse horário acabou de ficar indisponível. Escolha outro.'); C.time=null; go(2); return; }
-  const b = {id:Date.now().toString(36), date:C.date, time:C.time, name:u.name, phone:u.phone,
-    names:selSvcs().map(s=>s.name).join(' + '), total:total(), status:'agendado'};
-  D.bookings.push(b); save(); C.done=b; seen.add('c'+b.id);
-  pushPop('n'+b.id, `<b>✅ Corte agendado!</b><br>${br(b.date)} às ${b.time} na NK Cortes.`); render();
-}
-
 /* ======================= ADMIN ======================= */
-function vLogin(){
-  return `<h2>Área do barbeiro</h2><div class="card"><label>PIN de acesso</label>
-    <input id="pin" type="password" inputmode="numeric" placeholder="••••">
-    <p class="mut" id="err" style="color:var(--bad)"></p>
-    <button class="btn" onclick="login()">Entrar</button></div>
-    <button class="btn alt" onclick="view='client';render()">Voltar ao agendamento</button>`;
-}
-function login(){ if($('#pin').value===ADMIN_PIN){ view='admin'; render(); checkReminders(); } else $('#err').textContent='PIN incorreto.'; }
-
 function vAdmin(){
   const tabs = [['agenda','Agenda'],['bloqueios','Bloqueios'],['servicos','Serviços'],['fin','Financeiro'],['chat','Chat'+(D.msgs.some(m=>m.from==='client'&&!m.read)?' 🔴':'')]];
   return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${A.tab===k?'on':''}" onclick="A.tab='${k}';render()">${l}</button>`).join('')}</div>`
     + (A.tab==='agenda'?aAgenda():A.tab==='bloqueios'?aBlocks():A.tab==='fin'?aFin():A.tab==='chat'?aChat():aServices())
-    + `<button class="link" onclick="view='client';render()">Sair</button>`;
+    + `<button class="link" onclick="logout()">Sair</button>`;
 }
 function aAgenda(){
   const list = D.bookings.filter(b=>b.date===A.date).sort((a,b)=>a.time.localeCompare(b.time));
@@ -250,9 +208,6 @@ function aAgenda(){
       ${A.panel&&A.panel.id===b.id?panelHtml(b):''}
     </div>`).join('') : `<p class="mut">Nenhum agendamento nesta data.</p>`);
 }
-function setStatus(id,s){ if(s==='cancelado' && !confirm('Cancelar este agendamento?')) return;
-  D.bookings.find(b=>b.id===id).status=s; save(); render(); }
-
 function aBlocks(){
   const b = blk(A.date), slots = slotsFor(A.date);
   return `<label>Data</label><input type="date" value="${A.date}" onchange="A.date=this.value;render()">
@@ -260,24 +215,17 @@ function aBlocks(){
     <h2>Horários de ${br(A.date)}</h2>`
     + (slots.length ? `<div class="grid">${slots.map(t=>`<button class="slot ${b.times.includes(t)?'blk':''}" onclick="toggleTime('${t}')">${t}</button>`).join('')}</div>
       <p class="mut">Vermelho = bloqueado. Toque para bloquear/liberar.</p>` : `<p class="mut">Domingo: fechado.</p>`)
-    + `<h2>Expediente de sábado</h2><select onchange="D.satUntil=+this.value;save();render()">
+    + `<h2>Expediente de sábado</h2><select onchange="setSat(this.value)">
       <option value="18" ${D.satUntil===18?'selected':''}>Fechar às 18:00</option>
       <option value="19" ${D.satUntil===19?'selected':''}>Fechar às 19:00</option></select>`;
 }
-function toggleFull(){ const b = blk(A.date); D.blocks[A.date] = {full:!b.full, times:b.times}; save(); render(); }
-function toggleTime(t){ const b = blk(A.date);
-  D.blocks[A.date] = {full:b.full, times: b.times.includes(t) ? b.times.filter(x=>x!==t) : [...b.times,t]}; save(); render(); }
-
 function aServices(){
   return D.services.map((s,i)=>`<div class="card">
-    <label>Nome</label><input value="${esc(s.name)}" onchange="D.services[${i}].name=this.value;save()">
-    <label>Preço (R$)</label><input type="number" min="0" step="0.5" value="${s.price}" onchange="D.services[${i}].price=Math.max(0,+this.value||0);save()">
+    <label>Nome</label><input value="${esc(s.name)}" onchange="updSvc(${i},'name',this.value)">
+    <label>Preço (R$)</label><input type="number" min="0" step="0.5" value="${s.price}" onchange="updSvc(${i},'price',this.value)">
     <button class="btn sm red" onclick="delSvc(${i})">Remover</button></div>`).join('')
     + `<button class="btn" onclick="addSvc()">+ Novo serviço</button>`;
 }
-function addSvc(){ D.services.push({id:'s'+Date.now().toString(36), name:'Novo serviço', price:0}); save(); render(); }
-function delSvc(i){ if(confirm('Remover este serviço?')){ D.services.splice(i,1); save(); render(); } }
-
 /* ---------- Login / cadastro do cliente ---------- */
 function vAuth(){
   const reg = AU.mode==='reg';
@@ -289,23 +237,9 @@ function vAuth(){
     <button class="btn" onclick="auth()">${reg?'Criar conta':'Entrar'}</button></div>
     <button class="link" onclick="view='login';render()">Área do barbeiro</button>`;
 }
-function auth(){
-  const ph = $('#ap').value.replace(/\D/g,''), pw = $('#aw').value, err = m => { $('#err').textContent = m; };
-  if(ph.length<10) return err('Informe um telefone válido com DDD.');
-  if(pw.length<4) return err('A senha precisa ter pelo menos 4 caracteres.');
-  let u = D.users.find(x=>x.phone===ph);
-  if(AU.mode==='reg'){
-    const nm = $('#an').value.trim();
-    if(nm.length<2) return err('Informe seu nome.');
-    if(u) return err('Esse telefone já tem cadastro. Use a aba Entrar.');
-    u = {name:nm, phone:ph, pass:pw}; D.users.push(u);
-  } else if(!u || u.pass!==pw) return err('Telefone ou senha incorretos.');
-  D.session = {name:u.name, phone:u.phone}; save();
-  view = 'area'; render(); checkReminders();
-}
 function resetC(){ Object.assign(C,{step:1,sel:[],date:null,time:null,done:null}); }
 function nav(){
-  return `<div class="tabs"><button class="${view==='area'?'on':''}" onclick="view='area';render()">Meus horários</button><button class="${view==='client'?'on':''}" onclick="resetC();view='client';render()">Agendar</button><button onclick="D.session=null;save();resetC();render()">Sair</button></div>`;
+  return `<div class="tabs"><button class="${view==='area'?'on':''}" onclick="view='area';render()">Meus horários</button><button class="${view==='client'?'on':''}" onclick="resetC();view='client';render()">Agendar</button><button onclick="logout()">Sair</button></div>`;
 }
 
 /* ---------- Área do cliente ---------- */
@@ -361,11 +295,12 @@ function checkReminders(){
   });
   if(view==='admin') D.msgs.filter(m=>m.from==='client' && !m.read).forEach(m=>pushPop('cm'+m.id, `<b>💬 Mensagem de ${esc(m.name||'cliente')}</b><br>${esc(m.text)}`));
   if(D.session && view!=='admin' && view!=='login'){   // avisos enviados pelo barbeiro
-    D.msgs.filter(m=>m.phone===D.session.phone && m.from!=='client' && !m.read).forEach(m=>{ pushPop('m'+m.id, `<b>💈 Aviso da barbearia</b><br>${esc(m.text)}`); m.read = true; });
-    save();
+    D.msgs.filter(m=>m.phone===D.session.phone && m.from!=='client' && !m.read).forEach(m=>{ pushPop('m'+m.id, `<b>💈 Aviso da barbearia</b><br>${esc(m.text)}`); m.read = true; MARK = true; });
+    if(MARK){ MARK = false; sb.rpc('mark_read'); }
   }
 }
 setInterval(checkReminders, 30000);
+setInterval(poll, 20000);
 
 /* ---------- Barra de mês (calendário e financeiro) ---------- */
 function monBar(){
@@ -404,25 +339,6 @@ function panelHtml(b){
     <button class="btn sm grn" onclick="openWa('${b.id}')">${cancel?'Cancelar e enviar no WhatsApp':'Enviar no WhatsApp'}</button>
     <button class="btn sm alt" onclick="A.panel=null;render()">Fechar</button></div>`;
 }
-function pushMsg(phone, text){ D.msgs.push({id:Date.now().toString(36), phone, text, from:'barber', ts:Date.now(), read:false}); }
-function sendMsg(id){
-  const b = D.bookings.find(x=>x.id===id), p = A.panel;
-  if(!p.text.trim()) return;
-  if(p.mode==='cancel') b.status = 'cancelado';
-  pushMsg(b.phone, p.text.trim()); save(); A.panel = null; render();
-}
-function openWa(id){
-  const b = D.bookings.find(x=>x.id===id), p = A.panel;
-  window.open(waLink(clientWa(b.phone), p.text), '_blank');
-  if(p.mode==='cancel'){ b.status = 'cancelado'; save(); A.panel = null; render(); }
-}
-function reschedule(id, t){
-  const b = D.bookings.find(x=>x.id===id), p = A.panel, old = br(b.date)+' às '+b.time;
-  b.date = p.rd; b.time = t;
-  pushMsg(b.phone, `Seu corte de ${old} foi reagendado pelo barbeiro para ${br(b.date)} às ${b.time}. Qualquer problema, fale pelo WhatsApp.`);
-  A.date = b.date; A.month = b.date.slice(0,7); A.panel = null; save(); render();
-}
-
 /* ---------- Controle financeiro ---------- */
 function aFin(){
   const mm = D.bookings.filter(b=>b.date.startsWith(A.month));
@@ -437,11 +353,6 @@ function aFin(){
 
 /* ---------- Chat (cliente <-> barbeiro) ---------- */
 function bub(m, mine){ return `<div class="bub ${mine?'me':''}">${esc(m.text)}<small>${new Date(m.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small></div>`; }
-function sendClient(){
-  const t = $('#cm').value.trim(); if(!t) return;
-  D.msgs.push({id:Date.now().toString(36), phone:D.session.phone, name:D.session.name, from:'client', text:t, ts:Date.now(), read:false});
-  save(); render();
-}
 function aChat(){
   if(A.chat) return chatThread();
   const who = p => (D.users.find(u=>u.phone===p)||{}).name || (D.msgs.find(m=>m.phone===p&&m.name)||{}).name || p;
@@ -449,7 +360,6 @@ function aChat(){
     return {p, last:ms[ms.length-1], un:ms.filter(m=>m.from==='client'&&!m.read).length}; }).sort((a,b)=>b.last.ts-a.last.ts);
   return '<h2>Conversas</h2>' + (rows.map(r=>`<button class="sel" onclick="openChat('${r.p}')"><span><b>${esc(who(r.p))}</b><br><span class="mut">${esc(r.last.text.slice(0,40))}</span></span>${r.un?`<span class="tag bad">${r.un} nova(s)</span>`:''}</button>`).join('') || '<p class="mut">Nenhuma conversa ainda. Os clientes escrevem pela área deles.</p>');
 }
-function openChat(p){ A.chat = p; D.msgs.forEach(m=>{ if(m.phone===p && m.from==='client') m.read = true; }); save(); render(); }
 function chatThread(){
   const p = A.chat, ms = D.msgs.filter(m=>m.phone===p).sort((a,b)=>a.ts-b.ts).slice(-40), u = D.users.find(x=>x.phone===p);
   return `<button class="btn sm alt" onclick="A.chat=null;render()">‹ Conversas</button><h2>${esc(u?u.name:p)}</h2>
@@ -457,8 +367,6 @@ function chatThread(){
     <div class="row" style="align-items:stretch"><input id="bm" placeholder="Responder..." style="margin:0" onkeydown="if(event.key==='Enter')sendBarber()"><button class="btn sm" style="margin:0" onclick="sendBarber()">Enviar</button></div>
     <a class="btn sm grn" target="_blank" rel="noopener" href="${waLink(clientWa(p))}">Abrir WhatsApp</a>`;
 }
-function sendBarber(){ const t = $('#bm').value.trim(); if(!t) return; pushMsg(A.chat, t); save(); render(); }
-
 /* ---------- Barbeiro marca cliente (WhatsApp / pessoalmente) ---------- */
 function addHtml(){
   const f = A.add;
@@ -472,19 +380,173 @@ function addHtml(){
     <button class="btn" onclick="saveAdd()">Salvar agendamento</button><button class="btn alt" onclick="A.add=null;render()">Cancelar</button></div>`;
 }
 function toggleAddSvc(id){ const s = A.add.sel; A.add.sel = s.includes(id) ? s.filter(x=>x!==id) : [...s,id]; render(); }
-function saveAdd(){
+
+/* ======================= SUPABASE (dados na nuvem) ======================= */
+const normPhone = s => { let p = String(s).replace(/\D/g,''); if(p.startsWith('55') && p.length>11) p = p.slice(2); return p; };
+const sig = () => JSON.stringify([D.bookings, D.msgs, D.blocks, D.services, D.satUntil, [...D.taken]]);
+
+function render(){
+  if(!ready){ $('#app').innerHTML = `<p class="mut" style="text-align:center;margin-top:40px;color:${loadErr?'var(--bad)':'var(--mut)'}">${loadErr || 'Carregando…'}</p>`; return; }
+  if(view==='admin' && !isAdmin) view = 'login';
+  const cl = view==='client' || view==='area';
+  if(cl && !D.session){ $('#app').innerHTML = vAuth(); return; }   // cliente precisa estar logado
+  $('#app').innerHTML = (cl?nav():'') + (view==='client' ? vClient() : view==='area' ? vArea() : view==='login' ? vLogin() : vAdmin());
+  document.querySelectorAll('.chat').forEach(e=>{ e.scrollTop = e.scrollHeight; });
+}
+
+async function refresh(){   // baixa tudo o que o usuário logado pode ver
+  const t = new Date(), end = new Date(t.getFullYear(), t.getMonth(), t.getDate()+90);
+  const r = await Promise.all([
+    sb.from('services').select('*').order('sort'),
+    sb.from('blocks').select('*'),
+    sb.from('settings').select('*'),
+    sb.from('bookings').select('*').order('date').order('time'),
+    sb.from('messages').select('*').order('created_at'),
+    sb.rpc('taken_slots', {d_from:ds(t), d_to:ds(end)}),
+    isAdmin ? sb.from('profiles').select('name,phone') : Promise.resolve({data:[]})
+  ]);
+  if(r[0].error) throw r[0].error;
+  const [sv,bl,st,bk,ms,tk,pf] = r.map(x => x.data || []);
+  D.services = sv.map(s => ({...s, price:Number(s.price)}));
+  D.blocks = {}; bl.forEach(b => { D.blocks[b.date] = {full:b.full, times:b.times||[]}; });
+  const sat = st.find(x => x.key==='sat_until'); D.satUntil = sat ? +sat.value : 19;
+  D.bookings = bk.map(b => ({...b, total:Number(b.total)}));
+  D.msgs = ms.map(m => ({...m, from:m.from_role, ts:Date.parse(m.created_at)}));
+  D.taken = new Set(tk.map(x => x.d+'|'+x.t));
+  D.users = pf;
+}
+async function loadSession(){
+  const {data:{session}} = await sb.auth.getSession();
+  isAdmin = false; D.session = null;
+  if(!session) return;
+  isAdmin = (await sb.rpc('is_admin')).data === true;
+  if(!isAdmin){
+    const p = await sb.from('profiles').select('name,phone').eq('id', session.user.id).maybeSingle();
+    if(p.data) D.session = {id:session.user.id, name:p.data.name, phone:p.data.phone};
+  }
+}
+async function act(p, rerender=true){   // executa uma escrita, recarrega e redesenha
+  const r = await p; if(r.error) alert('Erro: '+r.error.message);
+  await refresh(); if(rerender) render(); return r;
+}
+async function poll(){   // atualização automática (a cada 20s e em tempo real)
+  if(!ready) return;
+  const before = sig();
+  try{ await refresh(); }catch(e){ return; }
+  const typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'');
+  if(sig()!==before && !typing) render();
+  checkReminders();
+}
+async function init(){
+  render();
+  try{ await loadSession(); await refresh(); }
+  catch(e){ console.error(e); loadErr = 'Não consegui conectar ao banco de dados. Confira a URL e a chave em config.js.'; render(); return; }
+  ready = true; view = isAdmin ? 'admin' : D.session ? 'area' : 'client';
+  render(); checkReminders();
+  try{ sb.channel('nk').on('postgres_changes', {event:'*', schema:'public'}, poll).subscribe(); }catch(e){}
+}
+async function logout(){ await sb.auth.signOut(); isAdmin = false; D.session = null; resetC(); view = 'client'; await refresh(); render(); }
+
+/* ---------- Login / cadastro do cliente (telefone + senha) ---------- */
+async function auth(){
+  const ph = normPhone($('#ap').value), pw = $('#aw').value, err = m => { $('#err').textContent = m; };
+  if(ph.length<10) return err('Informe um telefone válido com DDD.');
+  if(pw.length<6) return err('A senha precisa ter pelo menos 6 caracteres.');
+  const email = ph+'@nkcortes.app';   // e-mail interno gerado a partir do telefone
+  if(AU.mode==='reg'){
+    const nm = $('#an').value.trim(); if(nm.length<2) return err('Informe seu nome.');
+    const {data, error} = await sb.auth.signUp({email, password:pw});
+    if(error) return err(/already|registered/i.test(error.message) ? 'Esse telefone já tem cadastro. Use a aba Entrar.' : 'Erro no cadastro: '+error.message);
+    if(!data.session) return err('Cadastro criado, mas sem login automático. No Supabase, desligue "Confirm email" e use a aba Entrar.');
+    const p = await sb.from('profiles').insert({id:data.user.id, name:nm, phone:ph});
+    if(p.error) return err('Não foi possível salvar o perfil: '+p.error.message);
+  } else {
+    const {error} = await sb.auth.signInWithPassword({email, password:pw});
+    if(error) return err('Telefone ou senha incorretos.');
+  }
+  await loadSession(); await refresh(); view = 'area'; render(); checkReminders();
+}
+
+/* ---------- Login do barbeiro (e-mail + senha do Supabase) ---------- */
+function vLogin(){
+  return `<h2>Área do barbeiro</h2><div class="card"><label>E-mail</label><input id="ae" type="email" autocomplete="username">
+    <label>Senha</label><input id="apw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <p class="mut" id="err" style="color:var(--bad)"></p><button class="btn" onclick="login()">Entrar</button></div>
+    <button class="btn alt" onclick="view='client';render()">Voltar ao agendamento</button>`;
+}
+async function login(){
+  const {error} = await sb.auth.signInWithPassword({email:$('#ae').value.trim(), password:$('#apw').value});
+  if(error) { $('#err').textContent = 'E-mail ou senha incorretos.'; return; }
+  await loadSession();
+  if(!isAdmin){ await sb.auth.signOut(); await loadSession(); $('#err').textContent = 'Esta conta não é de barbeiro.'; return; }
+  await refresh(); view = 'admin'; render(); checkReminders();
+}
+
+/* ---------- Agendamento do cliente ---------- */
+async function confirmBooking(){
+  const u = D.session;
+  try{ await refresh(); }catch(e){}
+  if(!isFree(C.date,C.time)){ alert('Esse horário acabou de ficar indisponível. Escolha outro.'); C.time = null; go(2); return; }
+  const {data, error} = await sb.from('bookings').insert({user_id:u.id, date:C.date, time:C.time, name:u.name, phone:u.phone,
+    names:selSvcs().map(s=>s.name).join(' + '), total:total(), status:'agendado', manual:false}).select().single();
+  if(error){ alert(error.code==='23505' ? 'Esse horário acabou de ser ocupado. Escolha outro.' : 'Erro ao agendar: '+error.message); C.time = null; await refresh(); go(2); return; }
+  C.done = {...data, total:Number(data.total)}; seen.add('c'+data.id);
+  pushPop('n'+data.id, `<b>✅ Corte agendado!</b><br>${br(data.date)} às ${data.time} na NK Cortes.`);
+  await refresh(); render();
+}
+
+/* ---------- Ações do barbeiro ---------- */
+function setStatus(id,s){ return act(sb.from('bookings').update({status:s}).eq('id',id)); }
+function toggleFull(){ const b = blk(A.date); return act(sb.from('blocks').upsert({date:A.date, full:!b.full, times:b.times})); }
+function toggleTime(t){ const b = blk(A.date);
+  return act(sb.from('blocks').upsert({date:A.date, full:b.full, times:b.times.includes(t) ? b.times.filter(x=>x!==t) : [...b.times,t]})); }
+function setSat(v){ return act(sb.from('settings').upsert({key:'sat_until', value:String(v)})); }
+function updSvc(i,f,v){ return act(sb.from('services').update({[f]: f==='price' ? Math.max(0,+v||0) : v}).eq('id', D.services[i].id), false); }
+function addSvc(){ return act(sb.from('services').insert({id:'s'+Date.now().toString(36), name:'Novo serviço', price:0, sort:D.services.length+1})); }
+function delSvc(i){ if(confirm('Remover este serviço?')) return act(sb.from('services').delete().eq('id', D.services[i].id)); }
+function pushMsg(phone, text){ return phone ? sb.from('messages').insert({phone, from_role:'barber', text}) : Promise.resolve({}); }
+async function sendMsg(id){
+  const b = D.bookings.find(x=>x.id===id), p = A.panel; if(!p.text.trim()) return;
+  if(p.mode==='cancel') await sb.from('bookings').update({status:'cancelado'}).eq('id',id);
+  await pushMsg(b.phone, p.text.trim()); A.panel = null; await refresh(); render();
+}
+async function openWa(id){
+  const b = D.bookings.find(x=>x.id===id), p = A.panel;
+  window.open(waLink(clientWa(b.phone), p.text), '_blank');
+  if(p.mode==='cancel'){ await sb.from('bookings').update({status:'cancelado'}).eq('id',id); A.panel = null; await refresh(); render(); }
+}
+async function reschedule(id, t){
+  const b = D.bookings.find(x=>x.id===id), p = A.panel, old = br(b.date)+' às '+b.time;
+  const r = await sb.from('bookings').update({date:p.rd, time:t}).eq('id',id);
+  if(r.error){ alert(r.error.code==='23505' ? 'Esse horário já está ocupado.' : 'Erro: '+r.error.message); return; }
+  await pushMsg(b.phone, `Seu corte de ${old} foi reagendado pelo barbeiro para ${br(p.rd)} às ${t}. Qualquer problema, fale pelo WhatsApp.`);
+  A.date = p.rd; A.month = p.rd.slice(0,7); A.panel = null; await refresh(); render();
+}
+async function saveAdd(){
   const f = A.add, sv = D.services.filter(s=>f.sel.includes(s.id)), err = m => { $('#err').textContent = m; };
   if(f.name.trim().length<2) return err('Informe o nome do cliente.');
   if(!sv.length) return err('Escolha ao menos um serviço.');
   if(!f.time) return err('Escolha um horário.');
   if(booked(A.date,f.time)) return err('Esse horário já está ocupado.');
-  let ph = f.phone.replace(/\D/g,''); if(ph.startsWith('55') && ph.length>11) ph = ph.slice(2);
-  D.bookings.push({id:Date.now().toString(36), date:A.date, time:f.time, name:f.name.trim(), phone:ph,
+  const r = await sb.from('bookings').insert({date:A.date, time:f.time, name:f.name.trim(), phone:normPhone(f.phone),
     names:sv.map(s=>s.name).join(' + '), total:sv.reduce((a,s)=>a+Number(s.price),0), status:'agendado', manual:true});
-  A.add = null; save(); render();
+  if(r.error) return err(r.error.code==='23505' ? 'Esse horário já está ocupado.' : r.error.message);
+  A.add = null; await refresh(); render();
 }
 
-render(); checkReminders();
+/* ---------- Chat ---------- */
+async function sendClient(){
+  const t = $('#cm').value.trim(); if(!t) return;
+  const r = await sb.from('messages').insert({phone:D.session.phone, from_role:'client', name:D.session.name, text:t});
+  if(r.error) alert('Erro ao enviar: '+r.error.message);
+  await refresh(); render();
+}
+async function sendBarber(){ const t = $('#bm').value.trim(); if(!t) return; await pushMsg(A.chat, t); await refresh(); render(); }
+async function openChat(p){
+  A.chat = p; await sb.from('messages').update({read:true}).eq('phone',p).eq('from_role','client'); await refresh(); render();
+}
+
+init();
 </script>
 </body>
 </html>

@@ -40,7 +40,7 @@ create unique index one_booking_per_slot on bookings(date, time) where status <>
 
 create table blocks (                         -- bloqueios do barbeiro
   date date primary key,
-  full boolean not null default false,
+  "full" boolean not null default false,
   times text[] not null default '{}'
 );
 
